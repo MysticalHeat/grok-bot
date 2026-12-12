@@ -603,12 +603,10 @@
     const time = node('time', dateLabel(date)); time.dateTime = date;
     day.append(node('span', 'Дата меню'), time);
     const mealLabel = node('label', 'Приём пищи'); const meal = document.createElement('select');
-    const selectedMeal = document.querySelector('#meals')?.dataset.meal;
     for (const key of new Set([...Object.keys(labels), ...Object.keys(meals)])) {
       if (!meals[key]?.some(d => d.kind === 'dish')) continue;
       const option = node('option', labels[key] || key);
       option.value = key;
-      option.selected = key === selectedMeal;
       meal.append(option);
     }
     mealLabel.append(meal);
