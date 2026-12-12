@@ -10,16 +10,21 @@
   <script src="app.js" defer></script>
   <script src="tray.js" defer></script>
 </head>
-<body>
+<body class="menu-page">
   <main>
-    <header><p class="eyebrow">СТОЛОВАЯ</p><h1>Меню</h1></header>
+    <header>
+      <h1>Меню столовой</h1>
+      <button id="today" class="today" type="button">Сегодня</button>
+    </header>
     <nav class="date-nav" aria-label="Выбор даты">
       <button id="previous" class="date-arrow" type="button" aria-label="Предыдущий день"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button>
-      <div><strong id="date">Загрузка…</strong><button id="today" class="today">Сегодня</button></div>
+      <strong id="date" aria-live="polite">Загрузка…</strong>
       <button id="next" class="date-arrow" type="button" aria-label="Следующий день"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
     </nav>
-    <button id="tray-open" type="button" aria-haspopup="dialog" aria-controls="tray" hidden>Предложить фото</button>
-    <a id="moderation-link" class="moderation-link" href="/moderation" hidden>Модерация фото</a>
+    <div class="menu-actions">
+      <button id="tray-open" type="button" aria-haspopup="dialog" aria-controls="tray" hidden>Предложить фото</button>
+      <a id="moderation-link" class="moderation-link" href="/moderation" hidden>Модерация фото</a>
+    </div>
     <p id="status" class="status" role="status" aria-live="polite"></p>
     <div id="meals"></div>
   </main>
