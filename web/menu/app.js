@@ -113,26 +113,36 @@
     const card = element('button', '', 'dish-card');
     card.type = 'button';
     const imageURL = safeURL(dish.image_url);
+    const hasThumbnail = imageURL && dish.image_status !== 'not_found';
+    const photoNote = hasThumbnail && dish.image_kind === 'cafeteria' ? element('div', 'Фото из столовой', 'note') : null;
     const placeholder = () => {
       const node = element('div', '🍽', 'thumb thumb-placeholder');
       node.setAttribute('aria-hidden', 'true');
       return node;
     };
-    if (imageURL && dish.image_status !== 'not_found') {
+    if (hasThumbnail) {
       const frame = element('div', '', 'thumb dish-thumb');
       const img = element('img');
       img.src = imageURL; img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
-      img.onerror = () => frame.replaceWith(placeholder());
+      img.onerror = () => {
+        frame.replaceWith(placeholder());
+        photoNote?.remove();
+      };
       frame.append(img);
       thumbnails.set(dish, frame);
       orientImage(frame, dish.image_rotation);
       card.append(frame);
     } else card.append(placeholder());
-    const title = element('div');
+    const title = element('div', '', 'dish-copy');
     title.append(element('div', dish.translated_name || dish.name, 'dish-title'));
     if (dish.translated_name) title.append(element('div', dish.name, 'original'));
     if (dish.short_description) title.append(element('div', dish.short_description, 'description'));
-    if (dish.image_kind === 'cafeteria') title.append(element('div', 'Фото из столовой', 'note'));
+    if (dish.ingredients?.length) {
+      const ingredients = element('div', '', 'ingredients');
+      ingredients.append(element('strong', 'Типичные ингредиенты: '), dish.ingredients.join(', '));
+      title.append(ingredients);
+    }
+    if (photoNote) title.append(photoNote);
     card.append(title);
     card.addEventListener('click', () => openDish(dish));
     return card;
@@ -196,11 +206,15 @@
         groups.get(course).push(dish);
       }
       const courses = [...groups.keys()].sort((a, b) => !a ? 1 : !b ? -1 : a.localeCompare(b));
+      const pair = groups.has('A') && groups.has('B') ? element('div', '', 'course-pair') : null;
       for (const course of courses) {
         const group = element('div', '', 'course-group');
         group.append(element('h3', course ? 'Группа ' + course : 'Без группы'));
         groups.get(course).forEach(dish => group.append(dishCard(dish)));
-        section.append(group);
+        if (pair && (course === 'A' || course === 'B')) {
+          if (!pair.parentNode) section.append(pair);
+          pair.append(group);
+        } else section.append(group);
       }
       mealsElement.append(section);
     }
