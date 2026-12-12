@@ -10,26 +10,22 @@
   <script src="app.js" defer></script>
   <script src="tray.js" defer></script>
 </head>
-<body class="menu-view">
+<body class="menu-page">
   <main>
-    <header class="menu-header">
-      <div><p class="eyebrow">GNU · СТОЛОВАЯ</p><h1>Меню</h1></div>
-      <button id="today" class="today" type="button">Сегодня</button>
-    </header>
+    <h1 class="visually-hidden">Меню столовой</h1>
     <nav class="date-nav" aria-label="Выбор даты">
       <button id="previous" class="date-arrow" type="button" aria-label="Предыдущий день"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button>
-      <strong id="date" aria-live="polite">Загрузка…</strong>
+      <div><strong id="date" aria-live="polite">Сегодня</strong><button id="today" class="today" type="button" hidden>Сегодня</button></div>
       <button id="next" class="date-arrow" type="button" aria-label="Следующий день"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
     </nav>
-    <nav id="week" class="menu-week" aria-label="Дни недели" hidden></nav>
-    <nav id="meal-switcher" class="meal-switcher" aria-label="Приёмы пищи" hidden></nav>
-    <div class="menu-tools">
-    <button id="tray-open" type="button" aria-haspopup="dialog" aria-controls="tray" hidden>Предложить фото</button>
-    <a id="moderation-link" class="moderation-link" href="/moderation" hidden>Модерация фото</a>
-    </div>
     <p id="status" class="status" role="status" aria-live="polite"></p>
-    <button id="menu-retry" class="menu-retry" type="button" hidden>Повторить загрузку</button>
+    <button id="retry" type="button" hidden>Повторить</button>
     <div id="meals"></div>
+    <button id="tray-open" type="button" aria-haspopup="dialog" aria-controls="tray" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>
+      Предложить фото подноса
+    </button>
+    <a id="moderation-link" class="moderation-link" href="/moderation" hidden>Модерация фото</a>
   </main>
   <dialog id="tray" aria-labelledby="tray-title">
     <button id="tray-close" class="dialog-close" type="button" aria-label="Закрыть окно фото" autofocus>×</button>
