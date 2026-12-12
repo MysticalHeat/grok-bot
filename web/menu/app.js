@@ -2,13 +2,25 @@
   const app = window.Telegram?.WebApp;
   app?.ready();
   app?.expand();
+  const syncTheme = () => {
+    if (app?.colorScheme === 'dark' || app?.colorScheme === 'light') {
+      document.body.dataset.menuTheme = app.colorScheme;
+      document.body.style.colorScheme = app.colorScheme;
+    }
+  };
+  syncTheme();
+  app?.onEvent?.('themeChanged', syncTheme);
   const initData = app?.initData || '';
   const status = document.querySelector('#status');
   const mealsElement = document.querySelector('#meals');
+  const week = document.querySelector('#week');
+  const switcher = document.querySelector('#meal-switcher');
+  const retry = document.querySelector('#menu-retry');
+  const todayButton = document.querySelector('#today');
   const dateElement = document.querySelector('#date');
   const dialog = document.querySelector('#dish-dialog');
   const dialogContent = document.querySelector('#dish-dialog-content');
-  let date = '', requestedDate = '', request, photoAdmin = false, menuData, openPhoto;
+  let date = '', requestedDate = '', selectedMeal = '', request, photoAdmin = false, menuData, openPhoto;
   const thumbnails = new WeakMap();
 
   const element = (tag, text, className) => {
@@ -128,11 +140,13 @@
       orientImage(frame, dish.image_rotation);
       card.append(frame);
     } else card.append(placeholder());
-    const title = element('div');
+    const title = element('div', '', 'dish-copy');
     title.append(element('div', dish.translated_name || dish.name, 'dish-title'));
     if (dish.translated_name) title.append(element('div', dish.name, 'original'));
     if (dish.short_description) title.append(element('div', dish.short_description, 'description'));
-    if (dish.image_kind === 'cafeteria') title.append(element('div', 'Фото из столовой', 'note'));
+    if (imageURL && dish.image_status !== 'not_found') {
+      title.append(element('div', dish.image_kind === 'cafeteria' ? 'Фото из столовой' : 'Фото-пример', 'photo-label'));
+    }
     card.append(title);
     card.addEventListener('click', () => openDish(dish));
     return card;
@@ -181,13 +195,66 @@
     const rect = dialog.getBoundingClientRect();
     if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
   });
+  const dayAt = (value, delta = 0) => {
+    const d = new Date(value + 'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate() + delta);
+    return d;
+  };
+  const dateLabel = new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const dayLabel = new Intl.DateTimeFormat('ru-RU', { weekday: 'short', timeZone: 'UTC' });
+  function renderWeek(chosen, today) {
+    const focusedDate = week.contains(document.activeElement) ? document.activeElement.dataset.date : null;
+    const mondayOffset = (dayAt(chosen).getUTCDay() + 6) % 7;
+    week.replaceChildren();
+    for (let offset = -mondayOffset; offset < 7 - mondayOffset; offset++) {
+      const d = dayAt(chosen, offset);
+      const value = d.toISOString().slice(0, 10);
+      const chip = element('button', '', 'menu-day');
+      chip.type = 'button';
+      chip.dataset.date = value;
+      chip.setAttribute('aria-label', dateLabel.format(d) + (value === today ? ', сегодня' : ''));
+      chip.setAttribute('aria-pressed', String(value === chosen));
+      chip.append(element('span', dayLabel.format(d)), element('strong', String(d.getUTCDate())));
+      if (value === today) chip.classList.add('is-today');
+      chip.addEventListener('click', () => { if (value !== date || value !== requestedDate) load(value); });
+      week.append(chip);
+    }
+    week.hidden = false;
+    if (focusedDate) ([...week.children].find(chip => chip.dataset.date === focusedDate)
+      || [...week.children].find(chip => chip.dataset.date === chosen))?.focus({ preventScroll: true });
+  }
+  function preferredMeal() {
+    const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Seoul' }).format(new Date()));
+    return hour < 10 ? 'BREAKFAST' : hour < 16 ? 'LUNCH' : 'DINNER';
+  }
   function render(data) {
     mealsElement.replaceChildren();
     const order = ['BREAKFAST', 'LUNCH', 'DINNER'];
     const labels = { BREAKFAST: 'Завтрак', LUNCH: 'Обед', DINNER: 'Ужин' };
     const keys = Object.keys(data.meals).filter(key => data.meals[key].some(dish => dish.kind !== 'notice')).sort((a, b) => (order.indexOf(a) < 0 ? 3 : order.indexOf(a)) - (order.indexOf(b) < 0 ? 3 : order.indexOf(b)) || a.localeCompare(b));
+    switcher.replaceChildren();
+    const preferred = data.date === data.today ? preferredMeal() : keys[0];
+    const active = keys.includes(selectedMeal) ? selectedMeal : keys.includes(preferred) ? preferred : keys[0];
     for (const key of keys) {
-      const section = element('section'); section.append(element('h2', labels[key] || key));
+      const section = element('section', '', 'menu-meal');
+      const heading = element('h2', labels[key] || key);
+      heading.id = 'meal-title-' + switcher.children.length;
+      section.id = 'meal-panel-' + switcher.children.length;
+      section.setAttribute('aria-labelledby', heading.id);
+      section.hidden = key !== active;
+      section.append(heading);
+      const tab = element('button', labels[key] || key, 'meal-button');
+      tab.type = 'button';
+      tab.setAttribute('aria-controls', section.id);
+      tab.setAttribute('aria-pressed', String(key === active));
+      tab.addEventListener('click', () => {
+        selectedMeal = key;
+        for (const button of switcher.children) {
+          button.setAttribute('aria-pressed', String(button === tab));
+          document.getElementById(button.getAttribute('aria-controls')).hidden = button !== tab;
+        }
+      });
+      switcher.append(tab);
       const groups = new Map();
       for (const dish of data.meals[key]) {
         if (dish.kind === 'notice') continue;
@@ -198,37 +265,55 @@
       const courses = [...groups.keys()].sort((a, b) => !a ? 1 : !b ? -1 : a.localeCompare(b));
       for (const course of courses) {
         const group = element('div', '', 'course-group');
-        group.append(element('h3', course ? 'Группа ' + course : 'Без группы'));
-        groups.get(course).forEach(dish => group.append(dishCard(dish)));
+        if (course || courses.length > 1) group.append(element('h3', course ? 'Вариант ' + course : 'Общее меню'));
+        const list = element('div', '', 'dish-list');
+        groups.get(course).forEach(dish => list.append(dishCard(dish)));
+        group.append(list);
         section.append(group);
       }
       mealsElement.append(section);
     }
+    switcher.hidden = keys.length === 0;
     status.textContent = keys.length ? '' : 'На эту дату меню пока нет.';
   }
   async function load(value = '') {
     if (!initData) { status.textContent = 'Откройте меню через Telegram-бота.'; return; }
     requestedDate = value;
-    request?.abort(); request = new AbortController();
+    request?.abort();
+    const controller = new AbortController();
+    request = controller;
+    retry.hidden = true;
+    switcher.hidden = true;
     window.dispatchEvent(new Event('menu:loading'));
     status.textContent = 'Загрузка…'; mealsElement.replaceChildren();
     try {
-      const response = await fetch('/api/menu' + (value ? '?date=' + encodeURIComponent(value) : ''), { headers: { 'X-Telegram-Init-Data': initData }, signal: request.signal, cache: 'no-store' });
+      const response = await fetch('/api/menu' + (value ? '?date=' + encodeURIComponent(value) : ''), { headers: { 'X-Telegram-Init-Data': initData }, signal: controller.signal, cache: 'no-store' });
+      if (request !== controller) return;
       if (response.status === 401) { status.textContent = 'Не удалось подтвердить Telegram. Закройте и снова откройте меню через бота.'; return; }
       if (!response.ok) throw new Error('HTTP ' + response.status);
-      const data = await response.json(); date = data.date; photoAdmin = data.photo_admin; menuData = data;
-      dateElement.textContent = new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(date + 'T12:00:00Z'));
+      const data = await response.json();
+      if (request !== controller) return;
+      date = data.date;
+      requestedDate = date;
+      photoAdmin = data.photo_admin;
+      menuData = data;
+      dateElement.textContent = dateLabel.format(dayAt(date));
+      renderWeek(date, data.today);
       render(data);
       window.dispatchEvent(new CustomEvent('menu:loaded', { detail: data }));
-    } catch (error) { if (error.name !== 'AbortError') status.textContent = 'Не удалось загрузить меню. Попробуйте ещё раз.'; }
+    } catch (error) {
+      if (request !== controller || error.name === 'AbortError') return;
+      status.textContent = 'Не удалось загрузить меню.';
+      retry.hidden = false;
+    }
   }
   function move(days) {
     if (!date) return;
-    const d = new Date(date + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + days);
-    load(d.toISOString().slice(0, 10));
+    load(dayAt(requestedDate || date, days).toISOString().slice(0, 10));
   }
   document.querySelector('#previous').addEventListener('click', () => move(-1));
   document.querySelector('#next').addEventListener('click', () => move(1));
-  document.querySelector('#today').addEventListener('click', () => load(''));
+  todayButton.addEventListener('click', () => { selectedMeal = ''; load(''); });
+  retry.addEventListener('click', () => load(requestedDate));
   load();
 })();

@@ -233,3 +233,79 @@ dialog.photo-editor {
 .photo-editor-actions { justify-content: flex-end; margin-top: 12px; }
 .photo-editor-actions button:last-child { background: #ffca28; color: #171f27; font-weight: 650; }
 .photo-editor button:focus-visible, .photo-editor select:focus-visible { outline: 2px solid #ffca28; outline-offset: 2px; }
+
+/* Menu only: leave the moderator workspace and crop editor unchanged. */
+.menu-view {
+  --menu-bg: #f5f3ee;
+  --menu-surface: #fffcf6;
+  --menu-text: #20251f;
+  --menu-muted: #576258;
+  --menu-line: #dcded5;
+  --menu-accent: #225b48;
+  --menu-on-accent: #fff;
+  --menu-tint: #e5eee5;
+  --menu-focus: var(--tg-theme-button-color, #225b48);
+  background: var(--menu-bg);
+  color: var(--menu-text);
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+@media (prefers-color-scheme: dark) {
+  .menu-view:not([data-menu-theme="light"]) {
+    --menu-bg: #141b18; --menu-surface: #1d2822; --menu-text: #f3f5ef;
+    --menu-muted: #b7c6ba; --menu-line: #3a4d43; --menu-accent: #a8d8bd;
+    --menu-on-accent: #14251b; --menu-tint: #2b4035;
+  }
+}
+.menu-view[data-menu-theme="dark"] {
+  --menu-bg: #141b18; --menu-surface: #1d2822; --menu-text: #f3f5ef;
+  --menu-muted: #b7c6ba; --menu-line: #3a4d43; --menu-accent: #a8d8bd;
+  --menu-on-accent: #14251b; --menu-tint: #2b4035;
+}
+.menu-view main {
+  padding: max(16px, env(safe-area-inset-top), var(--tg-content-safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px))
+    max(14px, env(safe-area-inset-right), var(--tg-content-safe-area-inset-right, 0px), var(--tg-safe-area-inset-right, 0px))
+    max(28px, env(safe-area-inset-bottom), var(--tg-content-safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px))
+    max(14px, env(safe-area-inset-left), var(--tg-content-safe-area-inset-left, 0px), var(--tg-safe-area-inset-left, 0px));
+}
+.menu-view [hidden] { display: none !important; }
+.menu-header { display: flex; justify-content: space-between; align-items: end; gap: 10px; margin-bottom: 14px; }
+.menu-header .eyebrow { color: var(--menu-accent); letter-spacing: .12em; }
+.menu-header h1 { font-family: Georgia, serif; font-size: clamp(36px, 11vw, 53px); line-height: 1; margin: 5px 0 0; letter-spacing: -.035em; }
+.menu-view button.today { background: var(--menu-tint); color: var(--menu-accent); border-radius: 999px; min-height: 44px; padding: 0 14px; font-weight: 650; margin: 0; }
+.menu-view .date-nav { gap: 4px; padding: 0; background: transparent; }
+.menu-view .date-nav strong { font-size: 15px; line-height: 1.25; text-transform: none; }
+.menu-view .date-nav strong::first-letter { text-transform: uppercase; }
+.menu-view .date-arrow { background: var(--menu-surface); color: var(--menu-text); border: 1px solid var(--menu-line); }
+.menu-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 9px; }
+.menu-view .menu-day { display: grid; justify-items: center; align-content: center; gap: 2px; padding: 4px 1px; width: 100%; min-width: 0; min-height: 53px; background: var(--menu-surface); color: var(--menu-text); border: 1px solid var(--menu-line); border-radius: 12px; }
+.menu-day span { font-size: 11px; text-transform: uppercase; }
+.menu-day strong { font-size: 17px; }
+.menu-view .menu-day.is-today:not([aria-pressed="true"]) { border-color: var(--menu-accent); color: var(--menu-accent); }
+.menu-view .menu-day[aria-pressed="true"] { background: var(--menu-accent); color: var(--menu-on-accent); border-color: var(--menu-accent); }
+.meal-switcher { display: flex; flex-wrap: wrap; gap: 4px; border-radius: 15px; background: var(--menu-tint); padding: 4px; margin-top: 15px; }
+.menu-view .meal-button { flex: 1 1 auto; padding: 0 8px; min-height: 44px; background: transparent; color: var(--menu-text); font-size: 13px; font-weight: 650; }
+.menu-view .meal-button[aria-pressed="true"] { background: var(--menu-surface); color: var(--menu-accent); box-shadow: 0 1px 3px rgb(0 0 0 / 10%); }
+.menu-tools { display: flex; gap: 4px 12px; align-items: center; flex-wrap: wrap; }
+.menu-view .menu-tools #tray-open, .menu-view .moderation-link { width: auto; margin-top: 4px; min-height: 44px; padding: 0 4px; background: transparent; color: var(--menu-accent); font-size: 13px; font-weight: 650; }
+.menu-view .status { color: var(--menu-muted); margin: 24px 0 12px; }
+.menu-view .menu-retry { display: block; margin: auto; padding: 0 14px; min-height: 44px; background: var(--menu-accent); color: var(--menu-on-accent); }
+.menu-view .menu-meal { margin-top: 16px; }
+.menu-view .menu-meal h2 { font-family: Georgia, serif; letter-spacing: -.025em; font-size: 27px; margin: 0 0 10px; }
+.menu-view .course-group { margin-top: 12px; }
+.menu-view .course-group h3 { display: inline-block; margin: 0 0 5px; padding: 3px 8px; border-radius: 6px; background: var(--menu-tint); color: var(--menu-accent); font-size: 12px; }
+.dish-list { border-radius: 16px; overflow: hidden; background: var(--menu-surface); border: 1px solid var(--menu-line); }
+.menu-view .dish-card { gap: 10px; padding: 10px 12px; margin: 0; border-radius: 0; background: var(--menu-surface); min-height: 58px; }
+.dish-list .dish-card + .dish-card { border-top: 1px solid var(--menu-line); }
+.menu-view .dish-card::after { border-color: var(--menu-muted); width: 6px; height: 6px; }
+.menu-view .dish-card .thumb { width: 46px; height: 46px; border-radius: 9px; }
+.menu-view .thumb-placeholder { background: var(--menu-tint); color: var(--menu-accent); font-size: 19px; }
+.dish-copy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.menu-view .dish-title { font-size: 15px; line-height: 1.3; }
+.menu-view .dish-card .original, .menu-view .dish-card .description, .photo-label { color: var(--menu-muted); font-size: 12px; line-height: 1.35; margin-top: 3px; }
+.photo-label { font-weight: 650; }
+.menu-view #dish-dialog { background: var(--menu-surface); color: var(--menu-text); }
+.menu-view #dish-dialog :is(.note, .original) { color: var(--menu-muted); }
+.menu-view #dish-dialog a { color: var(--menu-accent); }
+.menu-view #dish-dialog .dialog-close { background: var(--menu-tint); color: var(--menu-text); }
+.menu-view :is(.menu-header button, .date-arrow, .menu-day, .meal-button, .menu-tools button, .moderation-link, .menu-retry, .dish-card):focus-visible { outline: 2px solid var(--menu-focus); outline-offset: -2px; }
